@@ -95,6 +95,17 @@ function verifyOutput(): string[] {
   if (gameFiles.length > 993) problems.push(`game/ holds ${gameFiles.length} entries (max 993)`);
   const gameBytes = gameFiles.reduce((sum, f) => sum + f.bytes, 0);
   if (gameBytes > 50331648) problems.push(`game/ is ${gameBytes} bytes (max 48 MiB)`);
+  // Parent revision: no shipped file may be empty — an empty module or
+  // page would silently break the game for the judge.
+  for (const f of gameFiles) {
+    if (f.bytes === 0) problems.push(`game/${f.path} is empty`);
+  }
+  // Parent revision: the page must actually render the game — index.html
+  // has to contain a canvas element, not just link to scripts.
+  if (existsSync(join(gameDir, 'index.html'))) {
+    const indexText = readFileSync(join(gameDir, 'index.html'), 'utf8');
+    if (!/<canvas[\s>]/.test(indexText)) problems.push('game/index.html has no <canvas> element');
+  }
   for (const f of gameFiles) {
     if (Buffer.byteLength(f.path) > GAME_PATH_MAX_BYTES) problems.push(`game/${f.path} has a path over ${GAME_PATH_MAX_BYTES} bytes`);
   }
